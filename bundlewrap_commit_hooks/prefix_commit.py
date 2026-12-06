@@ -1,18 +1,50 @@
 from __future__ import annotations
 
-import argparse
-import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
+import argparse
+import re
+import subprocess
+
+# Directories which will be tried to be checked inside
 MAGIC_BUNDLEWRAP_DIRECTORIES = [
-    'nodes',
+    'data',
     'groups',
+    'hooks',
     'items',
     'libs',
+    'nodes',
 ]
 
-def get_staged_files() -> list[str]: # pragma: no cover
+MAGIC_BUNDLEWRAP_FILES = [
+    'nodes.py',
+    'groups.py',
+    'magic_strings.py',
+    '.secrets.cfg',
+]
+
+CI_FILES_MATCHES = {
+    re.compile(r"^\.gitlab-ci\.ya?ml$"),
+    re.compile(r"^\.github/workflows/[^/]+\.ya?ml$"),
+    re.compile(r"^\.forgejo/workflows/[^/]+\.ya?ml$"),
+}
+
+CI_DIR_MATCHES = {
+    re.compile(r"^\.github/workflows/?$"),
+    re.compile(r"^\.forgejo/workflows/?$"),
+}
+
+
+def matches_any_ci_file(filename: str) -> bool:
+    return any(pattern.match(filename) for pattern in CI_FILES_MATCHES)
+
+
+def matches_any_ci_dir(dirname: str) -> bool:
+    return any(pattern.match(dirname) for pattern in CI_DIR_MATCHES)
+
+
+def get_staged_files() -> list[str]:  # pragma: no cover
     """Get list of staged files from git."""
     try:
         result = subprocess.run(
@@ -45,7 +77,7 @@ def find_common_directory(files: list[str]) -> str | None:
         if not file:
             continue
         parts = Path(file).parts
-        if parts and not parts[0].startswith('.'):
+        if parts:
             valid_files.append(parts)
 
     # If no valid files, return None
@@ -57,6 +89,12 @@ def find_common_directory(files: list[str]) -> str | None:
         parts = valid_files[0]
         # If it's just a root-level file, return None
         if len(parts) <= 1:
+            if matches_any_ci_file(parts[0]):
+                return parts[0]
+
+            if parts[0] in MAGIC_BUNDLEWRAP_FILES:
+                return parts[0]
+
             return None
 
         if parts[0] in MAGIC_BUNDLEWRAP_DIRECTORIES:
@@ -97,13 +135,19 @@ def generate_prefix(directory: str | None) -> str | None:
 def get_prefix_from_files(staged_files: list[str]) -> str | None:
     common_dir = find_common_directory(staged_files)
 
+    if common_dir and (matches_any_ci_file(common_dir) or matches_any_ci_dir(common_dir)):
+        return 'ci: '
+
+    if common_dir and common_dir in MAGIC_BUNDLEWRAP_FILES:
+        return f'{Path(common_dir).stem.lstrip(".")}: '
+
     # Generate prefix
     prefix = generate_prefix(common_dir)
 
     return prefix
 
 
-def main(argv: Sequence[str] | None = None) -> int: # pragma: no cover
+def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover
     parser = argparse.ArgumentParser(
         description='Prefix commit message based on staged file paths'
     )
@@ -142,5 +186,5 @@ def main(argv: Sequence[str] | None = None) -> int: # pragma: no cover
     return 0
 
 
-if __name__ == '__main__': # pragma: no cover
+if __name__ == '__main__':  # pragma: no cover
     raise SystemExit(main())
