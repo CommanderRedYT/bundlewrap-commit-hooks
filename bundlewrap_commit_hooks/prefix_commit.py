@@ -78,6 +78,9 @@ def find_common_directory(files: list[str]) -> str | None:
             continue
         parts = Path(file).parts
         if parts:
+            if len(parts) > 1 and parts[0].startswith('.') and not matches_any_ci_file(file):
+                continue
+
             valid_files.append(parts)
 
     # If no valid files, return None

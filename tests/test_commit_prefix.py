@@ -288,3 +288,43 @@ def test_secrets_and_magic_strings_changed():
     prefix = get_prefix_from_files(CHANGED_FILES)
 
     assert prefix == 'bw: '
+
+
+def test_single_jetbrains_file_changed():
+    CHANGED_FILES = [
+        '.idea/inspectionProfiles/Bundlewrap.xml'
+    ]
+
+    prefix = get_prefix_from_files(CHANGED_FILES)
+
+    assert prefix == 'bw: '
+
+
+def test_multiple_jetbrains_files_changed():
+    CHANGED_FILES = [
+        '.idea/inspectionProfiles/Bundlewrap.xml',
+        '.idea/misc.xml',
+    ]
+
+    prefix = get_prefix_from_files(CHANGED_FILES)
+
+    assert prefix == 'bw: '
+
+def test_single_vscode_file_changed():
+    CHANGED_FILES = [
+        '.vscode/foo.json',
+    ]
+
+    prefix = get_prefix_from_files(CHANGED_FILES)
+
+    assert prefix == 'bw: '
+
+
+def test_idea_folder_changed():
+    CHANGED_FILES = [
+        '.idea/',
+    ]
+
+    prefix = get_prefix_from_files(CHANGED_FILES)
+
+    assert prefix == 'bw: '
