@@ -179,12 +179,20 @@ def main(argv: Sequence[str] | None = None) -> int:  # pragma: no cover
     # Get staged files and find common directory
     staged_files = get_staged_files()
 
+    if not staged_files:
+        return 0
+
     prefix = get_prefix_from_files(staged_files)
 
     # If we have a prefix, prepend it to the commit message
-    if prefix:
-        new_msg = f'{prefix}{commit_msg}'
-        commit_msg_file.write_text(new_msg)
+    if not prefix:
+        return 0
+
+    if commit_msg.lstrip().startswith(prefix):
+        return 0
+
+    new_msg = f'{prefix}{commit_msg}'
+    commit_msg_file.write_text(new_msg)
 
     return 0
 
